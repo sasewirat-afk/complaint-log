@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Complaint Log</title>
+
+<script>
+  window.APP_CONFIG = {
+    LIFF_ID: "2010418738-JwqqNk7u",
+    API_URL: "https://script.google.com/macros/s/AKfycbzwriF0eeS22Hca_rU_BP1GzqV6ggM6nNeSTTFnVAAXSQrtGkpkIImVVXepUlBRvlllfA/exec"
+  };
+</script>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+  :root {
+    --bg:#F8FAFC; --card:#FFFFFF; --border:#E2E8F0; --text:#0F172A;
+    --muted:#64748B; --accent:#475569; --accent-2:#334155; --danger:#B91C1C;
+    --shadow: 0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.04);
+    --radius:10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai","Helvetica Neue",Arial,"Sarabun",sans-serif;
+    font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  .container { max-width:640px; margin:0 auto; padding:16px; }
+  .header { padding:18px 16px 14px; border-bottom:1px solid var(--border); background:var(--card); }
+  .header h1 { margin:0 0 2px; font-size:18px; font-weight:600; color:var(--text); }
+  .header p { margin:0; font-size:13px; color:var(--muted); }
+  .tabs { display:flex; gap:4px; background:var(--card); border-bottom:1px solid var(--border); padding:0 16px; }
+  .tab { flex:1; padding:12px 8px; text-align:center; font-size:14px; font-weight:500;
+         color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; user-select:none; }
+  .tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+          box-shadow:var(--shadow); padding:16px; margin-bottom:12px; }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:13px; font-weight:500; color:var(--text); margin-bottom:6px; }
+  .field .req { color:var(--danger); margin-left:2px; }
+  .input,.select,.textarea {
+    width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px;
+    background:var(--card); font-family:inherit; font-size:15px; color:var(--text);
+    outline:none; transition:border-color .15s,box-shadow .15s;
+  }
+  .input:focus,.select:focus,.textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(71,85,105,.12); }
+  .textarea { resize:vertical; min-height:90px; }
+  .row { display:flex; gap:10px; }
+  .row .field { flex:1; }
+  .uploader { border:1px dashed var(--border); border-radius:8px; padding:14px;
+              text-align:center; color:var(--muted); cursor:pointer; background:#FAFBFC; }
+  .uploader:hover { border-color:var(--accent); color:var(--accent); }
+  .uploader input { display:none; }
+  .preview { margin-top:10px; display:grid; grid-template-columns:1fr; gap:8px; }
+  .preview img { width:100%; border-radius:8px; border:1px solid var(--border); max-height:240px; object-fit:cover; }
+  .btn { appearance:none; border:none; border-radius:8px; padding:12px 18px;
+         font-size:15px; font-weight:500; font-family:inherit; cursor:pointer;
+         transition:background .15s,opacity .15s; width:100%; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:var(--accent-2); }
+  .btn-primary:disabled { background:#94A3B8; cursor:not-allowed; }
+  .btn-secondary { background:var(--card); color:var(--accent); border:1px solid var(--border); }
+  .btn-secondary:hover { background:#F1F5F9; }
+  .btn-row { display:flex; gap:8px; }
+  .btn-row .btn { flex:1; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+           background:var(--accent-2); color:#fff; padding:10px 16px; border-radius:8px;
+           font-size:14px; box-shadow:0 6px 18px rgba(15,23,42,.2);
+           opacity:0; transition:opacity .2s; pointer-events:none; z-index:1000;
+           max-width:90%; text-align:center; }
+  .toast.show { opacity:1; }
+  .success-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+                  padding:20px; box-shadow:var(--shadow); }
+  .success-title { font-size:16px; font-weight:600; color:var(--text); margin:0 0 4px; }
+  .success-sub { font-size:13px; color:var(--muted); margin:0 0 14px; }
+  .summary-row { display:flex; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
+  .summary-row:last-child { border-bottom:none; }
+  .summary-label { width:130px; color:var(--muted); flex-shrink:0; }
+  .summary-value { flex:1; color:var(--text); word-break:break-word; }
+  .log-item { background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+              padding:14px; margin-bottom:10px; box-shadow:var(--shadow); }
+  .log-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; gap:8px; }
+  .log-job { font-weight:600; color:var(--text); font-size:15px; }
+  .log-time { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .log-meta { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:13px; margin-bottom:8px; }
+  .log-meta dt { color:var(--muted); }
+  .log-meta dd { margin:0; color:var(--text); }
+  .log-details { font-size:14px; color:var(--text); background:#F8FAFC;
+                 border:1px solid var(--border); border-radius:6px; padding:8px 10px;
+                 margin-top:6px; white-space:pre-wrap; }
+  .log-image { margin-top:8px; }
+  .log-image a { display:inline-block; padding:6px 10px; font-size:13px;
+                 border:1px solid var(--border); border-radius:6px; color:var(--accent); text-decoration:none; }
+  .filter-bar { display:flex; gap:8px; margin-bottom:12px; }
+  .filter-bar .input { flex:1; }
+  .empty { text-align:center; padding:40px 16px; color:var(--muted); font-size:14px; }
+  *:focus { outline:none; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.55);
+                   display:flex; align-items:center; justify-content:center;
+                   z-index:2000; padding:16px; }
+  .modal-overlay[hidden] { display:none; }
+  .modal-content { background:var(--card); border-radius:12px; max-width:460px; width:100%;
+                   max-height:92vh; display:flex; flex-direction:column; overflow:hidden;
+                   box-shadow:0 12px 32px rgba(15,23,42,.25); }
+  .modal-header { display:flex; justify-content:space-between; align-items:center;
+                  padding:14px 16px; border-bottom:1px solid var(--border); }
+  .modal-header h3 { margin:0; font-size:15px; font-weight:600; color:var(--text); }
+  .modal-close { appearance:none; background:transparent; border:none; cursor:pointer;
+                 font-size:22px; line-height:1; color:var(--muted); padding:4px 8px; }
+  .modal-body { padding:12px; overflow-y:auto; background:#F1F5F9;
+                display:flex; justify-content:center; }
+  .modal-body img { max-width:100%; height:auto; border-radius:6px; border:1px solid var(--border); }
+  .modal-actions { padding:12px; display:flex; gap:8px; border-top:1px solid var(--border); }
+  .modal-actions .btn { flex:1; }
+  .modal-hint { font-size:12px; color:var(--muted); padding:0 16px 14px; margin:0; text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="container" style="padding:0;">
+    <h1>บันทึก Complaint ลูกค้า</h1>
+    <p id="userInfo">กำลังเชื่อมต่อ LINE...</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="form">บันทึกใหม่</div>
+  <div class="tab" data-tab="log">ดูทั้งหมด</div>
+</div>
+
+<div class="container" id="tab-form">
+  <form id="complaintForm" class="card">
+    <div class="field"><label>หมายเลขงาน<span class="req">*</span></label>
+      <input class="input" name="jobNumber" required placeholder="เช่น JOB-2026-0001" /></div>
+    <div class="field"><label>ชื่อ Sale ที่เปิดงาน<span class="req">*</span></label>
+      <select class="select" name="saleName" required><option value="">— เลือก Sale —</option></select></div>
+    <div class="row">
+      <div class="field"><label>วันที่รับงาน<span class="req">*</span></label>
+        <input class="input" type="date" name="receivedDate" required /></div>
+      <div class="field"><label>กำหนดส่งงาน<span class="req">*</span></label>
+        <input class="input" type="date" name="dueDate" required /></div>
+    </div>
+    <div class="field"><label>ชื่อลูกค้า</label>
+      <input class="input" name="customerName" placeholder="ชื่อลูกค้า" /></div>
+    <div class="field"><label>เบอร์โทรลูกค้า</label>
+      <input class="input" name="customerPhone" type="tel" placeholder="08x-xxx-xxxx" /></div>
+    <div class="field"><label>ประเภท Complaint<span class="req">*</span></label>
+      <select class="select" name="complaintType" required><option value="">— เลือกประเภท —</option></select></div>
+    <div class="field"><label>ความรุนแรง<span class="req">*</span></label>
+      <select class="select" name="severity" required><option value="">— เลือกระดับ —</option></select></div>
+    <div class="field"><label>รายละเอียด Complaint<span class="req">*</span></label>
+      <textarea class="textarea" name="details" required placeholder="อธิบายปัญหาที่ลูกค้าร้องเรียน"></textarea></div>
+    <div class="field"><label>แนบรูปภาพ (ถ้ามี)</label>
+      <label class="uploader" for="imgInput">
+        <div id="uploaderText">เลือกรูปจากเครื่อง หรือถ่ายภาพ</div>
+        <input id="imgInput" type="file" accept="image/*" />
+      </label>
+      <div class="preview" id="imgPreview"></div></div>
+    <button type="submit" class="btn btn-primary" id="submitBtn">บันทึก Complaint</button>
+  </form>
+</div>
+
+<div class="container" id="tab-log" style="display:none;">
+  <div class="filter-bar">
+    <input id="logSearch" class="input" placeholder="ค้นหาหมายเลขงาน / ชื่อลูกค้า / Sale" />
+  </div>
+  <div id="logList"><div class="empty">กำลังโหลด...</div></div>
+</div>
+
+<div class="container" id="tab-success" style="display:none;">
+  <div id="successCapture">
+    <div class="success-card">
+      <h2 class="success-title">บันทึกเรียบร้อย</h2>
+      <p class="success-sub">ข้อมูลถูกเก็บลง Complaint Log แล้ว</p>
+      <div id="summaryBody"></div>
+    </div>
+  </div>
+  <div class="btn-row" style="margin-top:12px;">
+    <button type="button" class="btn btn-primary" id="shareBtn">แชร์เป็นรูปภาพ</button>
+    <button type="button" class="btn btn-secondary" id="newBtn">บันทึกรายการใหม่</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="shareModal" hidden>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>ตัวอย่างรูปภาพที่จะส่งต่อ</h3>
+      <button class="modal-close" id="shareModalClose">×</button>
+    </div>
+    <div class="modal-body"><img id="sharePreview" alt="Complaint slip" /></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="shareDoBtn">ส่งต่อ</button>
+      <button class="btn btn-secondary" id="shareDownloadBtn">บันทึกรูป</button>
+    </div>
+    <p class="modal-hint">หากกด "ส่งต่อ" แล้วไม่ขึ้นเมนูแชร์ ให้กด "บันทึกรูป" แล้วเปิดแชร์ใน LINE ด้วยตนเอง</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const CFG = window.APP_CONFIG;
+  const $ = (s, c) => (c || document).querySelector(s);
+  const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
+  let profile = { userId:'', displayName:'' };
+  let imageDataUrl = '', imageName = '';
+  let currentShareDataUrl = '', currentShareFileName = '';
+
+  function showTab(name) {
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $('#tab-form').style.display    = name === 'form'    ? '' : 'none';
+    $('#tab-log').style.display     = name === 'log'     ? '' : 'none';
+    $('#tab-success').style.display = name === 'success' ? '' : 'none';
+    if (name === 'log') loadLog();
+  }
+  $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  const escapeHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escapeAttr = s => escapeHtml(s).replace(/"/g, '&quot;');
+
+  async function initLiff() {
+    try {
+      if (!CFG.LIFF_ID || CFG.LIFF_ID.indexOf('PASTE_') === 0) {
+        $('#userInfo').textContent = 'ยังไม่ได้ตั้งค่า LIFF_ID — โหมดทดสอบ'; return;
+      }
+      await liff.init({ liffId: CFG.LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login(); return; }
+      const p = await liff.getProfile();
+      profile.userId = p.userId; profile.displayName = p.displayName;
+      $('#userInfo').textContent = 'ผู้บันทึก: ' + profile.displayName;
+    } catch (e) { $('#userInfo').textContent = 'LIFF error: ' + (e.message || e); }
+  }
+
+  async function apiPost(payload) {
+    if (!CFG.API_URL || CFG.API_URL.indexOf('PASTE_') === 0) throw new Error('ยังไม่ได้ตั้งค่า API_URL');
+    const res = await fetch(CFG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch (e) { throw new Error('Server ตอบกลับไม่ใช่ JSON: ' + text.slice(0, 120)); }
+    if (!data.ok) throw new Error(data.error || 'unknown');
+    return data;
+  }
+
+  async function loadConfig() {
+    try {
+      const data = await apiPost({ action: 'config' });
+      fillSelect('select[name="saleName"]',      data.sales);
+      fillSelect('select[name="complaintType"]', data.types);
+      fillSelect('select[name="severity"]',      data.severities);
+    } catch (e) {
+      console.error('loadConfig failed:', e);
+      toast('โหลดค่าตั้งต้นไม่สำเร็จ: ' + (e.message || e));
+    }
+  }
+  function fillSelect(selector, items) {
+    const el = $(selector);
+    if (!el || !items) return;
+    items.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v; el.appendChild(o);
+    });
+  }
+
+  $('#imgInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    imageName = file.name;
+    const resized = await resizeImage(file, 1280, 0.8);
+    imageDataUrl = resized;
+    $('#imgPreview').innerHTML = '<img src="' + resized + '" alt="preview" />';
+    $('#uploaderText').textContent = 'เปลี่ยนรูปภาพ';
+  });
+  function resizeImage(file, maxSize, quality) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > h && w > maxSize) { h = h * maxSize / w; w = maxSize; }
+          else if (h > maxSize)     { w = w * maxSize / h; h = maxSize; }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  $('#complaintForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const data = {
+      jobNumber: form.jobNumber.value.trim(),
+      saleName: form.saleName.value,
+      receivedDate: form.receivedDate.value,
+      dueDate: form.dueDate.value,
+      customerName: form.customerName.value.trim(),
+      customerPhone: form.customerPhone.value.trim(),
+      complaintType: form.complaintType.value,
+      severity: form.severity.value,
+      details: form.details.value.trim(),
+      imageBase64: imageDataUrl,
+      imageName: imageName,
+      lineUserId: profile.userId,
+      lineDisplayName: profile.displayName
+    };
+    const btn = $('#submitBtn');
+    btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+    try {
+      await apiPost({ action: 'submit', data: data });
+      const submitted = Object.assign({}, data, {
+        timestamp: new Date().toLocaleString('th-TH', { hour12: false })
+      });
+      renderSuccess(submitted);
+      form.reset(); imageDataUrl = ''; imageName = '';
+      $('#imgPreview').innerHTML = '';
+      $('#uploaderText').textContent = 'เลือกรูปจากเครื่อง หรือถ่ายภาพ';
+      showTab('success');
+    } catch (err) {
+      console.error('submit failed:', err);
+      toast('บันทึกไม่สำเร็จ: ' + (err.message || err));
+    } finally {
+      btn.disabled = false; btn.textContent = 'บันทึก Complaint';
+    }
+  });
+
+  function renderSuccess(d) {
+    const rows = [
+      ['หมายเลขงาน',  d.jobNumber],
+      ['Sale',         d.saleName],
+      ['วันที่รับงาน', d.receivedDate],
+      ['กำหนดส่ง',     d.dueDate],
+      ['ลูกค้า',       d.customerName || '-'],
+      ['เบอร์โทร',     d.customerPhone || '-'],
+      ['ประเภท',       d.complaintType],
+      ['ความรุนแรง',   d.severity],
+      ['รายละเอียด',   d.details],
+      ['ผู้บันทึก',     d.lineDisplayName || '-'],
+      ['เวลา',         d.timestamp]
+    ];
+    $('#summaryBody').innerHTML = rows.map(([k, v]) =>
+      '<div class="summary-row"><div class="summary-label">' + k + '</div>' +
+      '<div class="summary-value">' + escapeHtml(String(v || '-')) + '</div></div>'
+    ).join('');
+  }
+
+  $('#shareBtn').addEventListener('click', async () => {
+    const node = $('#successCapture');
+    const btn = $('#shareBtn');
+    btn.disabled = true; btn.textContent = 'กำลังสร้างรูปภาพ...';
+    try {
+      await new Promise(r => setTimeout(r, 80));
+      const canvas = await html2canvas(node, {
+        backgroundColor: '#F8FAFC', scale: 2, useCORS: true, logging: false
+      });
+      currentShareDataUrl  = canvas.toDataURL('image/png');
+      currentShareFileName = 'complaint-' + Date.now() + '.png';
+      $('#sharePreview').src = currentShareDataUrl;
+      $('#shareModal').hidden = false;
+    } catch (e) {
+      console.error('render slip failed:', e);
+      toast('สร้างรูปไม่สำเร็จ: ' + (e.message || e));
+    } finally {
+      btn.disabled = false; btn.textContent = 'แชร์เป็นรูปภาพ';
+    }
+  });
+
+  $('#shareModalClose').addEventListener('click', () => { $('#shareModal').hidden = true; });
+  $('#shareModal').addEventListener('click', (e) => {
+    if (e.target.id === 'shareModal') $('#shareModal').hidden = true;
+  });
+
+  $('#shareDoBtn').addEventListener('click', async () => {
+    if (!currentShareDataUrl) return;
+    try {
+      const blob = await (await fetch(currentShareDataUrl)).blob();
+      const file = new File([blob], currentShareFileName, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Complaint Log' });
+        $('#shareModal').hidden = true;
+      } else {
+        toast('Browser นี้ไม่รองรับการแชร์ไฟล์ — กรุณากด "บันทึกรูป" แล้วแชร์เอง');
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      console.warn('share failed:', e);
+      toast('แชร์ไม่สำเร็จ: ' + (e.message || e));
+    }
+  });
+
+  $('#shareDownloadBtn').addEventListener('click', () => {
+    if (!currentShareDataUrl) return;
+    const a = document.createElement('a');
+    a.href = currentShareDataUrl; a.download = currentShareFileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('บันทึกรูปลงเครื่องแล้ว');
+  });
+
+  $('#newBtn').addEventListener('click', () => showTab('form'));
+
+  let logCache = [];
+  async function loadLog() {
+    const list = $('#logList');
+    list.innerHTML = '<div class="empty">กำลังโหลด...</div>';
+    try {
+      const out = await apiPost({ action: 'list' });
+      logCache = out.items || [];
+      renderLog(logCache);
+    } catch (e) {
+      console.error('loadLog failed:', e);
+      list.innerHTML = '<div class="empty">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(e.message || String(e)) + '</div>';
+    }
+  }
+  function renderLog(items) {
+    const list = $('#logList');
+    if (!items.length) {
+      list.innerHTML = '<div class="empty">ยังไม่มี complaint ที่บันทึก</div>';
+      return;
+    }
+    list.innerHTML = items.map(it => {
+      const img = it.imageUrl
+        ? '<div class="log-image"><a href="' + escapeAttr(it.imageUrl) + '" target="_blank">เปิดรูปภาพ</a></div>' : '';
+      return '<div class="log-item">' +
+        '<div class="log-head">' +
+          '<div class="log-job">' + escapeHtml(it.jobNumber || '-') + '</div>' +
+          '<div class="log-time">' + escapeHtml(it.timestamp || '') + '</div>' +
+        '</div>' +
+        '<dl class="log-meta">' +
+          '<dt>Sale</dt><dd>' + escapeHtml(it.saleName || '-') + '</dd>' +
+          '<dt>รับงาน</dt><dd>' + escapeHtml(it.receivedDate || '-') + '</dd>' +
+          '<dt>กำหนดส่ง</dt><dd>' + escapeHtml(it.dueDate || '-') + '</dd>' +
+          '<dt>ลูกค้า</dt><dd>' + escapeHtml(it.customerName || '-') +
+            (it.customerPhone ? ' (' + escapeHtml(it.customerPhone) + ')' : '') + '</dd>' +
+          '<dt>ประเภท</dt><dd>' + escapeHtml(it.complaintType || '-') + '</dd>' +
+          '<dt>ระดับ</dt><dd>' + escapeHtml(it.severity || '-') + '</dd>' +
+          '<dt>ผู้บันทึก</dt><dd>' + escapeHtml(it.lineDisplayName || '-') + '</dd>' +
+        '</dl>' +
+        (it.details ? '<div class="log-details">' + escapeHtml(it.details) + '</div>' : '') +
+        img +
+      '</div>';
+    }).join('');
+  }
+
+  $('#logSearch').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    if (!q) return renderLog(logCache);
+    renderLog(logCache.filter(it =>
+      [it.jobNumber, it.customerName, it.saleName, it.complaintType, it.details]
+        .some(v => String(v || '').toLowerCase().includes(q))
+    ));
+  });
+
+  (async function boot() { await initLiff(); await loadConfig(); })();
+})();
+</script>
+</body>
+</html>
